@@ -1,0 +1,4 @@
+include *.md LICENSE
+recursive-include examples *.py
+recursive-include benchmarks *.py
+recursive-include tests *.py

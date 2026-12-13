@@ -1,0 +1,109 @@
+# RuleDelta
+
+Replay two eligibility rules locally with Python 3.10+ and the standard library. Three approvals under each version can hide four reversals. Comparing totals alone misses who switched.
+
+## Quick start
+
+Install from GitHub while the PyPI name is provisional. Run these commands with Python 3.10 or newer in an activated virtual environment.
+
+```sh
+git clone https://github.com/lakshmisay/RuleDelta.git
+cd RuleDelta
+python -m pip install .
+python examples/eligibility.py
+python examples/policy_interactions.py
+```
+
+To run the test suite, install the development tools with `python -m pip install -e ".[dev]"` and run `python -m pytest -v`.
+
+## Try the synthetic example
+
+```python
+from ruledelta import compare, Policy, compare_policies
+
+records = [
+    {"id": i, "region": region, "score": score, "debt": debt}
+    for i, region, score, debt in [
+        ("A", "South", 720, 20000),
+        ("B", "North", 780, 60000),
+        ("C", "South", 760, 20000),
+        ("D", "North", 680, 20000),
+        ("E", "South", 730, 60000),
+        ("F", "North", 790, 80000),
+        ("G", "South", 740, 50000),
+        ("H", "North", 800, 65000),
+    ]
+]
+options = dict(data=records, group_by="region", id_key="id", include_details=True)
+report = compare(
+    **options,
+    old_rule=lambda r: r["score"] >= 700 and r["debt"] <= 50000,
+    new_rule=lambda r: r["score"] >= 750 and r["debt"] <= 70000,
+)
+report.show()
+report.assert_limits(max_change_rate=0.50, max_loss_rate=0.25)
+
+
+def policy(score, debt):
+    return Policy(
+        {"score": lambda r: r["score"] >= score, "debt": lambda r: r["debt"] <= debt}
+    )
+
+
+named = compare_policies(
+    **options,
+    old_policy=policy(700, 50000),
+    new_policy=policy(750, 70000),
+    explain=True,
+)
+print([(e.id, e.witness) for e in named.policy_explanations if e.latent_reversal])
+```
+
+Expected output includes
+
+```text
+TT 1 | TF 2 | FT 2 | FF 3
+Eligible 3 -> 3 | 4 reversals (50.00%)
+Loss 25.00% | gain 25.00% | net 0.00% | retention 33.33%
+[('E', ('debt',))]
+```
+
+A and G lose eligibility in South. B and H gain it in North. E stays ineligible under both versions, but switching only the debt predicate would make E eligible.
+
+## API
+
+| Entry point | Contract |
+| --- | --- |
+| compare | Keyword arguments as above. Pass any finite iterable of string-keyed mappings, including df.to_dict("records"). Consumes it once. |
+| Policy | Nonempty mapping of named predicates with combine="all" or "any". Both versions require the same names and combiner. |
+| compare_policies | Matches predicates by name in old policy order. Evaluates every predicate once per successful row. |
+| ImpactReport | summary, groups in first-seen order, metadata and opt-in changes, errors and policy_explanations. |
+| show(), to_json(), to_json(path), to_html(path), to_csv(path) | Terminal, schema 1 JSON text, UTF-8 JSON, standalone HTML and changed rows CSV. CSV requires details. |
+| assert_limits | Raises GateViolation with all failures. Threshold equality passes. |
+
+Use trusted deterministic side-effect-free callbacks returning exactly bool. True means eligible. Each callback gets a separate deepcopy. Custom copy hooks can share objects or fail, and external state is unprotected. Python callbacks run with your privileges. Default on_error="raise" reports position and stage. "collect" counts failed rows once by stage and excludes them from rates. Schema errors always stop comparison.
+
+Optional id_key requires unique integers or nonempty strings, excluding booleans. Default IDs are one-based positions. Optional group_by takes one field with string, finite float, integer, bool or null values. Missing is distinct. JSON preserves group types and missing flags. CSV is for display and prefixes potentially active spreadsheet cells with an apostrophe.
+
+TT and FF are retained decisions. TF and FT are losses and gains. Divide losses, gains, their sum and gains minus losses by successfully evaluated rows overall or per group. Retention divides TT by old approvals. Undefined rates display as N/A or JSON null.
+
+Limits max_change_rate, max_loss_rate and max_group_loss_rate default to None. max_failed_rows defaults to zero and accepts None to disable. Group limits consider evaluated counts at least min_group_size (default 1). Empty inputs, undefined requested rates and group checks without qualifying groups fail.
+
+### Interactions and privacy
+
+Replay tries subsets of differing predicates using cached results. Minimal sufficient change sets describe inclusion-minimal switches that reproduce a reversal. Masked changes leave the decision unchanged. A latent reversal has a smallest hybrid witness. Cost is O(2^k × m) for k differences and m rules. Above max_changed_rules (default 8, range 0–12) status is skipped_limit. With explain=False it is disabled. Skipped latent outcomes are unknown. Check metadata.evaluated_explanations and skipped_explanations for coverage among rows with predicate differences.
+
+Review labels and IDs before sharing. Even with include_details=False, small groups can reveal sensitive information. Exports provide no anonymization. Use synthetic inputs for examples. Results describe this sample only and cannot establish causality, fairness, compliance, profitability or future outcomes. Compared with unit tests on selected cases, replay counts observed changes across the supplied population. Related comparison tools include RuleLift and RuleLens.
+
+### Local measurements
+
+Run `python benchmarks/benchmark_compare.py`. One Windows 11 run on Intel64 Family 6 Model 140, Python 3.12.13, four groups, positional IDs, 5% changed. Times include tracemalloc overhead. Peaks measure traced Python allocations only.
+
+| Rows | Details | Seconds | Peak bytes |
+| ---: | --- | ---: | ---: |
+| 10000 | off | 0.987 | 7678 |
+| 10000 | on | 0.928 | 98279 |
+| 100000 | off | 7.334 | 6135 |
+| 100000 | on | 9.904 | 907767 |
+
+Streaming storage grows with groups, retained details and explicit IDs tracked for uniqueness. Position IDs need constant bookkeeping. Large record copies, exports and named replay incur additional costs. These measurements cover ordinary compare only.

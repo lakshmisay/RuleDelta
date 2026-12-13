@@ -1,0 +1,12 @@
+.venv/
+.release-test/
+*.egg-info/
+__pycache__/
+*.py[cod]
+build/
+dist/
+.coverage*
+.ruledelta-test-tmp/
+.ruledelta-test-cache/
+.*_cache/
+*.docx

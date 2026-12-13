@@ -1,0 +1,28 @@
+[build-system]
+requires=["setuptools>=77"]
+build-backend="setuptools.build_meta"
+
+[project]
+name="ruledelta"
+version="0.1.0"
+description="Replay business decisions and measure eligibility changes"
+readme="README.md"
+license="MIT"
+license-files=["LICENSE"]
+requires-python=">=3.10"
+
+[project.optional-dependencies]
+dev=["pytest","pytest-cov","ruff","mypy","build","twine"]
+
+[tool.setuptools.package-data]
+ruledelta=["py.typed"]
+
+[tool.pytest.ini_options]
+# pytest clears this dedicated scratch directory on each run.
+addopts="--basetemp=.ruledelta-test-tmp"
+cache_dir=".ruledelta-test-cache"
+pythonpath=["src","examples"]
+testpaths=["tests"]
+
+[tool.mypy]
+strict=true

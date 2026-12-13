@@ -1,4 +1,6 @@
-include *.md LICENSE
+include README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md LICENSE
 recursive-include examples *.py
 recursive-include benchmarks *.py
 recursive-include tests *.py
+exclude AGENTS.md
+global-exclude *.docx

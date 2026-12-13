@@ -1,10 +1,68 @@
 # RuleDelta
 
-Replay two eligibility rules locally with Python 3.10+ and the standard library. Three approvals under each version can hide four reversals. Comparing totals alone misses who switched.
+**Before you change a business rule, see who would gain or lose eligibility.** RuleDelta runs two Python functions on the same records and reports which decisions changed, overall and by group. It runs locally with Python 3.10+ and has no runtime dependencies.
 
-## Quick start
+## When to use RuleDelta
 
-Install from GitHub while the PyPI name is provisional. Run these commands with Python 3.10 or newer in an activated virtual environment.
+| Question | What to use |
+| --- | --- |
+| If we raise the free shipping threshold, which orders lose the benefit? | Use `compare` with `include_details=True` to see changed IDs. |
+| Do equal approval totals hide a shift between regions? | Set `group_by="region"` and compare losses and gains separately. |
+| Which combination of changed criteria flipped a decision? | Use `compare_policies` with named predicates. |
+| Should a pull request fail if more than 5% of records lose eligibility? | Call `report.assert_limits(max_loss_rate=0.05)` in a test. |
+
+Use RuleDelta when you have representative records and two deterministic yes/no rules. For questions about future sales, customer behavior or whether a decision was correct, you need additional evidence.
+
+## Install
+
+```sh
+python -m pip install ruledelta
+```
+
+## Example 1 – Raising the free shipping threshold
+
+Suppose free shipping starts at $50 today and would start at $75 after the change. Try this with three synthetic orders.
+
+```python
+from ruledelta import compare
+
+orders = [
+    {"id": "A", "subtotal": 40},
+    {"id": "B", "subtotal": 60},
+    {"id": "C", "subtotal": 75},
+]
+report = compare(
+    data=orders,
+    old_rule=lambda order: order["subtotal"] >= 50,
+    new_rule=lambda order: order["subtotal"] >= 75,
+    id_key="id",
+    include_details=True,
+)
+report.show()
+print([change.id for change in report.changes])  # ['B']
+```
+
+Order B loses free shipping. A never qualified and C still qualifies at exactly $75. The loss rate is **1 of 3 orders (33.33%)**. Of the two orders that previously qualified, one keeps the benefit, so retention is **50%**.
+
+To review the results or enforce a release limit, continue with the same report.
+
+```python
+from ruledelta import GateViolation
+
+report.to_html("impact.html")
+report.to_csv("changes.csv")
+report.to_json("impact.json")
+try:
+    report.assert_limits(max_loss_rate=0.05)
+except GateViolation as error:
+    print(error)
+```
+
+The 5% limit fails on this sample. In CI, call `assert_limits` without catching the exception so the test fails. Review IDs and group labels before sharing exports.
+
+## Run the repository examples
+
+To run the example scripts from source, use an activated virtual environment.
 
 ```sh
 git clone https://github.com/lakshmisay/RuleDelta.git
@@ -16,7 +74,9 @@ python examples/policy_interactions.py
 
 To run the test suite, install the development tools with `python -m pip install -e ".[dev]"` and run `python -m pytest -v`.
 
-## Try the synthetic example
+## Example 2 – Same approval count, different customers
+
+The score requirement tightens from 700 to 750 while the debt ceiling rises from 50,000 to 70,000. First compare final decisions, then replay the criteria separately to check how they interact.
 
 ```python
 from ruledelta import compare, Policy, compare_policies

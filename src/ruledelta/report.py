@@ -44,7 +44,7 @@ class ImpactReport:
         lines = [
             f"Rows {s.total_rows} | evaluated {s.evaluated_rows} | failed {s.failed_rows}",
             f"TT {s.tt} | TF {s.tf} | FT {s.ft} | FF {s.ff}",
-            f"Eligible {s.old_eligible} -> {s.new_eligible} | {s.changed} reversals ({percent(s.change_rate)})",
+            f"Eligible {s.old_eligible} -> {s.new_eligible} | {s.changed} reversal{'s' if s.changed != 1 else ''} ({percent(s.change_rate)})",
             f"Loss {percent(s.loss_rate)} | gain {percent(s.gain_rate)} | net {percent(s.net_rate_delta)} | retention {percent(s.retention_rate)}",
         ]
         if m.group_by is not None:

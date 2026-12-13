@@ -10,6 +10,12 @@ readme="README.md"
 license="MIT"
 license-files=["LICENSE"]
 requires-python=">=3.10"
+keywords=["business rules","decision testing","regression testing","eligibility"]
+
+[project.urls]
+Repository="https://github.com/lakshmisay/RuleDelta"
+Issues="https://github.com/lakshmisay/RuleDelta/issues"
+Examples="https://github.com/lakshmisay/RuleDelta/tree/main/examples"
 
 [project.optional-dependencies]
 dev=["pytest","pytest-cov","ruff","mypy","build","twine"]

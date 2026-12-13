@@ -34,6 +34,7 @@ def compare_policies(
     data: Iterable[Row],
     old_policy: Policy,
     new_policy: Policy,
+    weight_by: str | None = None,
     group_by: str | None = None,
     id_key: str | None = None,
     include_details: bool = False,
@@ -74,4 +75,5 @@ def compare_policies(
         include_details,
         on_error,
         resolve,
+        weight_by,
     )

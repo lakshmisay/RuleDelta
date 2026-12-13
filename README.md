@@ -1,5 +1,14 @@
 # RuleDelta
 
+[![Build](https://github.com/lakshmisay/RuleDelta/actions/workflows/ci.yml/badge.svg)](https://github.com/lakshmisay/RuleDelta/actions/workflows/ci.yml)
+[![Local coverage 98.68%](https://img.shields.io/badge/local%20coverage-98.68%25-brightgreen)](https://github.com/lakshmisay/RuleDelta/blob/main/.github/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](https://github.com/lakshmisay/RuleDelta/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/ruledelta)](https://pypi.org/project/ruledelta/)
+
+**Decision regression testing and business impact analysis for Python.**
+
+Git tells you what changed in your code. RuleDelta tells you what changed in your business decisions.
+
 **Before you change a business rule, see who would gain or lose eligibility.** RuleDelta runs two Python functions on the same records and reports which decisions changed, overall and by group. It runs locally with Python 3.10+ and has no runtime dependencies.
 
 ## When to use RuleDelta
@@ -130,6 +139,70 @@ Loss 25.00% | gain 25.00% | net 0.00% | retention 33.33%
 
 A and G lose eligibility in South. B and H gain it in North. E stays ineligible under both versions, but switching only the debt predicate would make E eligible.
 
+![RuleDelta HTML report showing four changed decisions and one latent reversal](https://raw.githubusercontent.com/lakshmisay/RuleDelta/main/docs/report.png)
+
+## New in 0.2.0
+
+Upgrade with `python -m pip install --upgrade ruledelta`. Run the following three snippets in order or try the [complete simulation example](https://github.com/lakshmisay/RuleDelta/blob/main/examples/simulation.py).
+
+### Which transaction values move?
+
+```python
+from ruledelta import compare, sweep, boundary_test
+
+customers = [
+    {"score": 720, "debt": 20000, "amount": 4800000, "region": "South"},
+    {"score": 780, "debt": 60000, "amount": 3200000, "region": "North"},
+    {"score": 750, "debt": 30000, "amount": 100000, "region": "North"},
+]
+impact = compare(
+    data=customers,
+    weight_by="amount",
+    group_by="region",
+    old_rule=lambda r: r["score"] >= 700 and r["debt"] <= 50000,
+    new_rule=lambda r: r["score"] >= 750 and r["debt"] <= 70000,
+)
+print(impact.summary.weighted.net_change)  # -1600000
+```
+
+Two customers qualify in each version. Assuming amounts in rupees, ₹48 lakh loses eligibility and ₹32 lakh gains it. The net change is −₹16 lakh in eligible transaction value. This measures exposure only. It cannot tell you realized revenue, loss or profit.
+
+Use one unit across all records. Both comparison APIs accept nonnegative finite int, float or Decimal weights. Missing or invalid values fail validation. Collected callback failures contribute no weight. Totals use Decimal arithmetic and raise on inexact sums. JSON stores amounts as decimal strings. Inspect `group.summary.weighted` for each group. CSV continues to contain changed decisions only. Rate gates still use row counts.
+
+### Where does eligibility drop?
+
+```python
+def score_rule(t):
+    return lambda r: r["score"] >= t
+
+
+curve = sweep(
+    data=customers,
+    rule_factory=score_rule,
+    parameter_values=range(700, 801, 10),
+    baseline=700,
+)
+curve.show()
+```
+
+This isolates the score rule. At 750, two of three customers qualify. At 760, only one qualifies. Each point has a TransitionSummary relative to the same baseline. Input streams once, with one rule evaluation per distinct threshold per row. Use unique finite integer or float candidates. Empty samples produce undefined rates.
+
+### Check the exact cutoff
+
+```python
+probes = boundary_test(
+    old_rule=score_rule(700),
+    new_rule=score_rule(750),
+    boundaries={"score": [700, 750]},
+    template={"score": 700},
+    offsets=[-1, 0, 1],
+)
+assert [c.value for c in probes.cases if c.changed] == [700, 701, 749]
+probes.show()
+```
+
+Each probe varies one template field. The other fields stay fixed. With inclusive cutoffs, 699 fails both rules and 750 passes both. Choose offsets in the field's units. Both simulation reports support `show()` and `to_json()` and stop on rule errors.
+
 ## API
 
 | Entry point | Contract |
@@ -161,9 +234,9 @@ Run `python benchmarks/benchmark_compare.py`. One Windows 11 run on Intel64 Fami
 
 | Rows | Details | Seconds | Peak bytes |
 | ---: | --- | ---: | ---: |
-| 10000 | off | 0.987 | 7678 |
-| 10000 | on | 0.928 | 98279 |
-| 100000 | off | 7.334 | 6135 |
-| 100000 | on | 9.904 | 907767 |
+| 10000 | off | 0.405 | 9078 |
+| 10000 | on | 0.469 | 99575 |
+| 100000 | off | 4.905 | 7255 |
+| 100000 | on | 4.771 | 908647 |
 
 Streaming storage grows with groups, retained details and explicit IDs tracked for uniqueness. Position IDs need constant bookkeeping. Large record copies, exports and named replay incur additional costs. These measurements cover ordinary compare only.

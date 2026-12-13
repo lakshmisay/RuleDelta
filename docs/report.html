@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>RuleDelta</title><style>body{font:16px system-ui;margin:3rem;color:#123}td,th{padding:.5rem;border-bottom:1px solid #ccc}pre{line-height:1.7}</style><h1>RuleDelta</h1><pre>Rows 8 | evaluated 8 | failed 0
+TT 1 | TF 2 | FT 2 | FF 3
+Eligible 3 -&gt; 3 | 4 reversals (50.00%)
+Loss 25.00% | gain 25.00% | net 0.00% | retention 33.33%
+Group | evaluated | failed | TT TF FT FF | loss
+&quot;South&quot; | 4 | 0 | 1 2 0 1 | 50.00%
+&quot;North&quot; | 4 | 0 | 0 0 2 2 | 0.00%
+Masked 1 | explanations evaluated 5 | skipped 0 | latent reversals found 1</pre><h2>Changed decisions</h2><table><tr><th>ID</th><th>Group</th><th>Old</th><th>New</th><th>Changed rules</th><th>Minimal sufficient change sets</th><th>Status</th></tr><tr><td>A</td><td>&quot;South&quot;</td><td>True</td><td>False</td><td>(&#x27;score&#x27;,)</td><td>((&#x27;score&#x27;,),)</td><td>evaluated</td></tr><tr><td>B</td><td>&quot;North&quot;</td><td>False</td><td>True</td><td>(&#x27;debt&#x27;,)</td><td>((&#x27;debt&#x27;,),)</td><td>evaluated</td></tr><tr><td>G</td><td>&quot;South&quot;</td><td>True</td><td>False</td><td>(&#x27;score&#x27;,)</td><td>((&#x27;score&#x27;,),)</td><td>evaluated</td></tr><tr><td>H</td><td>&quot;North&quot;</td><td>False</td><td>True</td><td>(&#x27;debt&#x27;,)</td><td>((&#x27;debt&#x27;,),)</td><td>evaluated</td></tr></table>

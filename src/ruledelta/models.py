@@ -1,5 +1,6 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 Row = Mapping[str, Any]
@@ -7,6 +8,14 @@ Rule = Callable[[Row], bool]
 Label = str | int | float | bool | None
 ID = str | int
 Sets = tuple[tuple[str, ...], ...]
+
+
+@dataclass(frozen=True)
+class WeightedImpact:
+    field: str
+    lost_value: Decimal
+    gained_value: Decimal
+    net_change: Decimal
 
 
 @dataclass(frozen=True)
@@ -26,6 +35,7 @@ class TransitionSummary:
     gain_rate: float | None
     net_rate_delta: float | None
     retention_rate: float | None
+    weighted: WeightedImpact | None = None
 
 
 @dataclass(frozen=True)

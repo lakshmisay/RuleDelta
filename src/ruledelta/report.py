@@ -47,13 +47,26 @@ class ImpactReport:
             f"Eligible {s.old_eligible} -> {s.new_eligible} | {s.changed} reversal{'s' if s.changed != 1 else ''} ({percent(s.change_rate)})",
             f"Loss {percent(s.loss_rate)} | gain {percent(s.gain_rate)} | net {percent(s.net_rate_delta)} | retention {percent(s.retention_rate)}",
         ]
+        if s.weighted:
+            w = s.weighted
+            lines.append(
+                f"Eligible value ({json.dumps(w.field)}) | lost {w.lost_value} | gained {w.gained_value} | net {w.net_change}"
+            )
         if m.group_by is not None:
-            lines.append("Group | evaluated | failed | TT TF FT FF | loss")
+            lines.append(
+                "Group | evaluated | failed | TT TF FT FF | loss"
+                + (" | lost value | gained value | net" if s.weighted else "")
+            )
             for g in self.groups:
                 label = "<missing>" if g.missing else json.dumps(g.group)
                 t = g.summary
+                extra = (
+                    f" | {t.weighted.lost_value} | {t.weighted.gained_value} | {t.weighted.net_change}"
+                    if t.weighted
+                    else ""
+                )
                 lines.append(
-                    f"{label} | {t.evaluated_rows} | {t.failed_rows} | {t.tt} {t.tf} {t.ft} {t.ff} | {percent(t.loss_rate)}"
+                    f"{label} | {t.evaluated_rows} | {t.failed_rows} | {t.tt} {t.tf} {t.ft} {t.ff} | {percent(t.loss_rate)}{extra}"
                 )
         if m.policy:
             lines.append(
@@ -66,13 +79,19 @@ class ImpactReport:
 
     def to_json(self, path: str | Path | None = None) -> str:
         data = asdict(self)
+        if self.summary.weighted is None:
+            del data["summary"]["weighted"]
+            for group in data["groups"]:
+                del group["summary"]["weighted"]
         if not self.metadata.include_details:
             for k in ("changes", "errors", "policy_explanations"):
                 del data[k]
         else:
             for e in data["policy_explanations"]:
                 e["changed_predicate_count"] = len(e["changed_rules"])
-        result = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2)
+        result = json.dumps(
+            data, ensure_ascii=False, allow_nan=False, indent=2, default=str
+        )
         if path is not None:
             Path(path).write_text(result, encoding="utf-8")
         return result

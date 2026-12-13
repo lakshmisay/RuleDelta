@@ -3,4 +3,6 @@ recursive-include examples *.py
 recursive-include benchmarks *.py
 recursive-include tests *.py
 exclude AGENTS.md
+exclude linkedin-draft.md
+recursive-include docs *.md *.html *.png
 global-exclude *.docx

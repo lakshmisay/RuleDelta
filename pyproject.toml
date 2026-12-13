@@ -4,8 +4,20 @@ build-backend="setuptools.build_meta"
 
 [project]
 name="ruledelta"
-version="0.1.0"
-description="Replay business decisions and measure eligibility changes"
+version="0.2.0"
+authors=[{name="Lakshmi Devi Prakash"}]
+description="Decision regression testing and business impact analysis for Python rules"
+classifiers=[
+ "Development Status :: 3 - Alpha",
+ "Intended Audience :: Developers",
+ "Programming Language :: Python :: 3 :: Only",
+ "Programming Language :: Python :: 3.10",
+ "Programming Language :: Python :: 3.11",
+ "Programming Language :: Python :: 3.12",
+ "Programming Language :: Python :: 3.13",
+ "Programming Language :: Python :: 3.14",
+ "Topic :: Software Development :: Testing",
+]
 readme="README.md"
 license="MIT"
 license-files=["LICENSE"]
@@ -13,6 +25,7 @@ requires-python=">=3.10"
 keywords=["business rules","decision testing","regression testing","eligibility"]
 
 [project.urls]
+Documentation="https://github.com/lakshmisay/RuleDelta/blob/main/docs/index.md"
 Repository="https://github.com/lakshmisay/RuleDelta"
 Issues="https://github.com/lakshmisay/RuleDelta/issues"
 Examples="https://github.com/lakshmisay/RuleDelta/tree/main/examples"
